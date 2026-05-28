@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Maktaba — Library System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* =========================================================
+   CSS VARIABLES & RESET
+========================================================= */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #F5F2EC;
+  --surface:   #FFFFFF;
+  --surface2:  #F0EDE6;
+  --border:    #E2DDD4;
+  --text:      #1A1611;
+  --text-muted:#7A7162;
+  --accent:    #C8602A;
+  --accent-lt: #F2E6DC;
+  --accent-dk: #9E4519;
+  --green:     #2D7A5A;
+  --green-lt:  #DCF0E7;
+  --red:       #C03030;
+  --red-lt:    #FDEAEA;
+  --gold:      #D4A843;
+  --gold-lt:   #FDF4DC;
+  --admin-bg:  #16130F;
+  --admin-nav: #1F1B14;
+  --admin-brd: #2E2820;
+  --admin-txt: #EDE9E0;
+  --admin-mut: #8C8475;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow:    0 4px 16px rgba(0,0,0,.10);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.14);
+  --radius:    10px;
+  --radius-lg: 16px;
+  --ff-head:   'Playfair Display', Georgia, serif;
+  --ff-body:   'DM Sans', system-ui, sans-serif;
+  --transition: .22s cubic-bezier(.4,0,.2,1);
+}
+
+html { font-family: var(--ff-body); font-size: 15px; color: var(--text); background: var(--bg); }
+body { min-height: 100vh; }
+button { cursor: pointer; font-family: var(--ff-body); border: none; outline: none; }
+input, select, textarea { font-family: var(--ff-body); }
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+
+/* =========================================================
+   UTILITIES
+========================================================= */
+.hidden { display: none !important; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.gap-1 { gap: .4rem; }
+.gap-2 { gap: .8rem; }
+.gap-3 { gap: 1.2rem; }
+.gap-4 { gap: 1.6rem; }
+.w-full { width: 100%; }
+.text-sm { font-size: .82rem; }
+.text-muted { color: var(--text-muted); }
+.badge {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .2rem .65rem; border-radius: 20px; font-size: .75rem; font-weight: 600; letter-spacing: .02em;
+}
+.badge-green  { background: var(--green-lt);  color: var(--green); }
+.badge-red    { background: var(--red-lt);    color: var(--red);   }
+.badge-gold   { background: var(--gold-lt);   color: var(--gold);  }
+.badge-accent { background: var(--accent-lt); color: var(--accent); }
+.badge-muted  { background: var(--surface2);  color: var(--text-muted); }
+
+/* =========================================================
+   BUTTONS
+========================================================= */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  padding: .55rem 1.2rem; border-radius: var(--radius); font-size: .88rem; font-weight: 500;
+  transition: var(--transition); cursor: pointer; white-space: nowrap;
+}
+.btn-primary  { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-dk); transform: translateY(-1px); box-shadow: var(--shadow); }
+.btn-outline  { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.btn-outline:hover { background: var(--accent-lt); }
+.btn-ghost    { background: transparent; color: var(--text-muted); }
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+.btn-danger   { background: var(--red); color: #fff; }
+.btn-danger:hover { background: #a02020; }
+.btn-success  { background: var(--green); color: #fff; }
+.btn-success:hover { background: #236349; }
+.btn-sm       { padding: .35rem .85rem; font-size: .8rem; }
+.btn-xs       { padding: .2rem .55rem; font-size: .74rem; }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none !important; }
+
+/* =========================================================
+   FORM ELEMENTS
+========================================================= */
+.form-group { display: flex; flex-direction: column; gap: .4rem; }
+.form-label { font-size: .82rem; font-weight: 600; color: var(--text); letter-spacing: .01em; }
+.form-input, .form-select, .form-textarea {
+  width: 100%; padding: .65rem .9rem; border: 1.5px solid var(--border);
+  border-radius: var(--radius); font-size: .9rem; background: var(--surface);
+  color: var(--text); transition: border-color var(--transition);
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none; border-color: var(--accent);
+}
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+@media(max-width:640px) { .form-grid, .form-grid-3 { grid-template-columns: 1fr; } }
+
+/* =========================================================
+   CARDS
+========================================================= */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition), transform var(--transition);
+}
+.card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+.card-body { padding: 1.2rem; }
+
+/* =========================================================
+   DATA TABLE
+========================================================= */
+.data-table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+.data-table { width: 100%; border-collapse: collapse; font-size: .87rem; }
+.data-table th {
+  background: var(--surface2); padding: .75rem 1rem; text-align: left;
+  font-weight: 600; color: var(--text-muted); font-size: .78rem; letter-spacing: .04em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: .8rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr:hover { background: var(--surface2); }
+.data-table .actions { display: flex; gap: .4rem; }
+
+/* =========================================================
+   MODAL
+========================================================= */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 999;
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn .18s ease;
+}
+.modal {
+  background: var(--surface); border-radius: var(--radius-lg);
+  padding: 2rem; width: min(540px, 95vw); max-height: 88vh; overflow-y: auto;
+  box-shadow: var(--shadow-lg); animation: slideUp .22s ease;
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+.modal-title { font-family: var(--ff-head); font-size: 1.3rem; font-weight: 600; }
+.modal-close { background: none; border: none; font-size: 1.4rem; color: var(--text-muted); cursor: pointer; line-height:1; padding:.2rem; }
+.modal-close:hover { color: var(--text); }
+.modal-footer { display: flex; justify-content: flex-end; gap: .7rem; margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+
+/* =========================================================
+   TOAST
+========================================================= */
+#toast-container {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 1100;
+  display: flex; flex-direction: column; gap: .6rem;
+}
+.toast {
+  display: flex; align-items: center; gap: .75rem;
+  padding: .85rem 1.2rem; border-radius: var(--radius);
+  background: var(--text); color: #fff; font-size: .87rem; font-weight: 500;
+  box-shadow: var(--shadow-lg); animation: slideInRight .25s ease;
+  min-width: 240px; max-width: 340px;
+}
+.toast.success { background: var(--green); }
+.toast.error   { background: var(--red);   }
+.toast.info    { background: var(--accent); }
+
+/* =========================================================
+   ANIMATIONS
+========================================================= */
+@keyframes fadeIn    { from { opacity:0 } to { opacity:1 } }
+@keyframes slideUp   { from { opacity:0; transform:translateY(20px) } to { opacity:1; transform:translateY(0) } }
+@keyframes slideInRight { from { opacity:0; transform:translateX(20px) } to { opacity:1; transform:translateX(0) } }
+@keyframes spin      { to { transform: rotate(360deg) } }
+
+/* =========================================================
+   ── AUTH PAGES ──
+========================================================= */
+#page-auth {
+  min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr;
+}
+.auth-left {
+  background: linear-gradient(160deg, #1A1611 0%, #3D2B1A 60%, var(--accent-dk) 100%);
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding: 4rem; position: relative; overflow: hidden;
+}
+.auth-left::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.auth-brand { position: relative; z-index: 1; }
+.auth-logo { font-family: var(--ff-head); font-size: 2.8rem; color: #fff; font-weight: 700; letter-spacing: -.02em; }
+.auth-logo span { color: var(--gold); }
+.auth-tagline { color: rgba(255,255,255,.55); font-size: .95rem; margin-top: .5rem; }
+.auth-decoration {
+  position: absolute; bottom: -40px; right: -40px;
+  width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,96,42,.25) 0%, transparent 70%);
+}
+.auth-right {
+  display: flex; align-items: center; justify-content: center;
+  padding: 3rem 4rem; background: var(--bg);
+}
+.auth-box { width: 100%; max-width: 400px; }
+.auth-title { font-family: var(--ff-head); font-size: 2rem; font-weight: 700; margin-bottom: .3rem; }
+.auth-subtitle { color: var(--text-muted); font-size: .9rem; margin-bottom: 2rem; }
+.auth-form { display: flex; flex-direction: column; gap: 1rem; }
+.auth-switch { text-align: center; margin-top: 1.5rem; font-size: .87rem; color: var(--text-muted); }
+.auth-switch a { color: var(--accent); font-weight: 600; cursor: pointer; }
+.auth-switch a:hover { text-decoration: underline; }
+.auth-demo { margin-top: 2rem; padding: 1rem; background: var(--surface2); border-radius: var(--radius); border: 1px solid var(--border); }
+.auth-demo-title { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .6rem; }
+.auth-demo-btn { font-size: .8rem; padding: .35rem .8rem; margin: .2rem .2rem 0 0; }
+.auth-error { padding: .7rem 1rem; background: var(--red-lt); color: var(--red); border-radius: var(--radius); font-size: .85rem; }
+
+@media(max-width:768px) {
+  #page-auth { grid-template-columns: 1fr; }
+  .auth-left { display: none; }
+  .auth-right { padding: 2rem 1.5rem; }
+}
+
+/* =========================================================
+   ── USER STOREFRONT ──
+========================================================= */
+#page-user { min-height: 100vh; background: var(--bg); }
+
+/* User Nav */
+.user-nav {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2rem; height: 62px;
+}
+.user-nav-logo { font-family: var(--ff-head); font-size: 1.4rem; font-weight: 700; }
+.user-nav-logo span { color: var(--accent); }
+.user-nav-links { display: flex; align-items: center; gap: .3rem; }
+.user-nav-link {
+  padding: .5rem .9rem; border-radius: var(--radius); font-size: .88rem; font-weight: 500;
+  cursor: pointer; transition: var(--transition); color: var(--text-muted); background: none; border: none;
+}
+.user-nav-link:hover, .user-nav-link.active { background: var(--accent-lt); color: var(--accent); }
+.user-nav-right { display: flex; align-items: center; gap: .8rem; }
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--accent);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: .9rem; font-weight: 700; cursor: pointer;
+}
+
+/* User Sections */
+.user-section { display: none; padding: 2rem; max-width: 1300px; margin: 0 auto; }
+.user-section.active { display: block; animation: fadeIn .2s ease; }
+
+/* Hero Banner */
+.store-hero {
+  background: linear-gradient(135deg, #1A1611 0%, #3D2B1A 100%);
+  border-radius: var(--radius-lg); padding: 3rem; margin-bottom: 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  overflow: hidden; position: relative;
+}
+.store-hero::after {
+  content: '📚'; font-size: 8rem; position: absolute; right: 2rem;
+  opacity: .12; transform: rotate(-15deg);
+}
+.store-hero-text h1 { font-family: var(--ff-head); font-size: 2.2rem; color: #fff; font-weight: 700; }
+.store-hero-text p  { color: rgba(255,255,255,.55); margin-top: .5rem; font-size: .95rem; }
+.store-hero-text .btn { margin-top: 1.2rem; }
+
+/* Category Filter */
+.cat-filter { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; align-items: center; }
+.cat-chip {
+  padding: .4rem 1rem; border-radius: 20px; border: 1.5px solid var(--border);
+  font-size: .83rem; font-weight: 500; cursor: pointer; background: var(--surface);
+  transition: var(--transition); color: var(--text-muted);
+}
+.cat-chip:hover, .cat-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.section-title { font-family: var(--ff-head); font-size: 1.5rem; font-weight: 700; margin-bottom: 1.2rem; }
+.section-subtitle { color: var(--text-muted); font-size: .88rem; margin-top: -.8rem; margin-bottom: 1.2rem; }
+
+/* Book Grid */
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 1.4rem;
+}
+.book-card {
+  background: var(--surface); border-radius: var(--radius-lg);
+  overflow: hidden; border: 1px solid var(--border);
+  transition: box-shadow var(--transition), transform var(--transition);
+  cursor: pointer;
+}
+.book-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-4px); }
+.book-cover-wrap {
+  width: 100%; aspect-ratio: 2/3; overflow: hidden; background: var(--surface2);
+  position: relative;
+}
+.book-cover-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+.book-card:hover .book-cover-wrap img { transform: scale(1.04); }
+.book-cover-placeholder {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 3rem; background: linear-gradient(135deg, var(--accent-lt) 0%, var(--surface2) 100%);
+}
+.book-stock-badge {
+  position: absolute; top: .5rem; right: .5rem;
+}
+.book-info { padding: .9rem; }
+.book-title { font-weight: 600; font-size: .9rem; line-height: 1.3; margin-bottom: .2rem;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.book-author { font-size: .78rem; color: var(--text-muted); margin-bottom: .3rem; }
+.book-cat-tag {
+  display: inline-block; font-size: .7rem; padding: .15rem .55rem; border-radius: 12px;
+  background: var(--accent-lt); color: var(--accent); font-weight: 600;
+}
+.book-actions { padding: .8rem; padding-top: 0; display: flex; gap: .5rem; }
+.book-actions .btn { flex: 1; font-size: .75rem; padding: .4rem .4rem; }
+
+/* Most Borrowed Section */
+.most-borrowed-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;
+}
+.mb-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 1rem; display: flex; align-items: center; gap: 1rem;
+  transition: var(--transition);
+}
+.mb-card:hover { box-shadow: var(--shadow); }
+.mb-rank {
+  font-family: var(--ff-head); font-size: 2rem; font-weight: 700;
+  color: var(--accent); min-width: 36px; text-align: center; line-height: 1;
+}
+.mb-rank.gold   { color: var(--gold); }
+.mb-rank.silver { color: #9E9E9E; }
+.mb-rank.bronze { color: #CD7F32; }
+.mb-cover { width: 48px; height: 64px; object-fit: cover; border-radius: 4px; flex-shrink: 0; background: var(--surface2); }
+.mb-info .mb-title { font-weight: 600; font-size: .88rem; line-height: 1.3; }
+.mb-info .mb-author { font-size: .77rem; color: var(--text-muted); }
+.mb-info .mb-count { font-size: .77rem; color: var(--accent); font-weight: 600; margin-top: .2rem; }
+
+/* User Profile Page */
+.profile-grid { display: grid; grid-template-columns: 260px 1fr; gap: 1.5rem; }
+.profile-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.8rem; text-align: center; height: fit-content;
+}
+.profile-avatar-lg {
+  width: 80px; height: 80px; border-radius: 50%; background: var(--accent);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; font-weight: 700; margin: 0 auto 1rem;
+}
+.profile-name { font-family: var(--ff-head); font-size: 1.3rem; font-weight: 700; }
+.profile-email { font-size: .83rem; color: var(--text-muted); margin-top: .2rem; }
+.profile-stat { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--border); display: flex; justify-content: space-around; }
+.profile-stat-item { text-align: center; }
+.profile-stat-num { font-family: var(--ff-head); font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+.profile-stat-lbl { font-size: .73rem; color: var(--text-muted); }
+.profile-sections { display: flex; flex-direction: column; gap: 1.2rem; }
+.profile-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.profile-panel-header {
+  padding: 1rem 1.3rem; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--surface2);
+}
+.profile-panel-title { font-weight: 600; font-size: .93rem; }
+.profile-panel-body { padding: 1rem 1.3rem; }
+.loan-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: .7rem 0; border-bottom: 1px solid var(--border);
+}
+.loan-item:last-child { border-bottom: none; }
+.loan-title { font-weight: 500; font-size: .88rem; }
+.loan-dates { font-size: .77rem; color: var(--text-muted); }
+.fine-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: .7rem 0; border-bottom: 1px solid var(--border);
+}
+.fine-item:last-child { border-bottom: none; }
+.fine-amount { font-weight: 700; color: var(--red); font-size: 1rem; }
+.empty-state { padding: 2rem; text-align: center; color: var(--text-muted); font-size: .88rem; }
+.empty-state .emoji { font-size: 2.5rem; margin-bottom: .5rem; }
+
+@media(max-width:900px) { .profile-grid { grid-template-columns: 1fr; } }
+
+/* =========================================================
+   ── ADMIN DASHBOARD ──
+========================================================= */
+#page-admin { min-height: 100vh; display: grid; grid-template-columns: 240px 1fr; background: var(--admin-bg); }
+
+/* Admin Sidebar */
+.admin-sidebar {
+  background: var(--admin-nav); border-right: 1px solid var(--admin-brd);
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.admin-logo {
+  padding: 1.5rem 1.4rem; border-bottom: 1px solid var(--admin-brd);
+}
+.admin-logo-text { font-family: var(--ff-head); font-size: 1.3rem; color: var(--admin-txt); font-weight: 700; }
+.admin-logo-sub  { font-size: .72rem; color: var(--admin-mut); margin-top: .1rem; }
+.admin-nav { padding: .8rem .7rem; flex: 1; }
+.admin-nav-section { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--admin-mut); padding: .8rem .7rem .3rem; }
+.admin-nav-item {
+  display: flex; align-items: center; gap: .7rem; padding: .6rem .7rem;
+  border-radius: var(--radius); color: var(--admin-mut); font-size: .86rem; font-weight: 500;
+  cursor: pointer; transition: var(--transition); border: none; background: none; width: 100%; text-align: left;
+}
+.admin-nav-item:hover { background: rgba(255,255,255,.05); color: var(--admin-txt); }
+.admin-nav-item.active { background: var(--accent); color: #fff; }
+.admin-nav-item .icon { font-size: 1rem; width: 20px; text-align: center; }
+.admin-bottom { padding: .8rem .7rem; border-top: 1px solid var(--admin-brd); }
+
+/* Admin Content */
+.admin-content { overflow-y: auto; }
+.admin-topbar {
+  background: var(--admin-nav); border-bottom: 1px solid var(--admin-brd);
+  padding: 0 2rem; height: 58px; display: flex; align-items: center;
+  justify-content: space-between; position: sticky; top: 0; z-index: 50;
+}
+.admin-topbar-title { font-family: var(--ff-head); font-size: 1.1rem; color: var(--admin-txt); font-weight: 600; }
+.admin-section-content { padding: 2rem; }
+
+/* Admin Section */
+.admin-section { display: none; animation: fadeIn .2s ease; }
+.admin-section.active { display: block; }
+.admin-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+.admin-section-title { font-family: var(--ff-head); font-size: 1.6rem; color: var(--admin-txt); font-weight: 700; }
+.admin-section-sub { color: var(--admin-mut); font-size: .85rem; margin-top: .15rem; }
+
+/* Stats Row */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+.stat-card {
+  background: var(--admin-nav); border: 1px solid var(--admin-brd);
+  border-radius: var(--radius-lg); padding: 1.3rem;
+}
+.stat-card-icon { font-size: 1.8rem; margin-bottom: .7rem; }
+.stat-card-num  { font-family: var(--ff-head); font-size: 2rem; color: var(--admin-txt); font-weight: 700; }
+.stat-card-lbl  { font-size: .8rem; color: var(--admin-mut); margin-top: .1rem; }
+@media(max-width:900px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+
+/* Admin Table Wrapper */
+.admin-table-wrap { background: var(--admin-nav); border: 1px solid var(--admin-brd); border-radius: var(--radius-lg); overflow: hidden; }
+.admin-table-header {
+  padding: 1rem 1.3rem; border-bottom: 1px solid var(--admin-brd);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.admin-table-title { font-weight: 600; font-size: .93rem; color: var(--admin-txt); }
+.admin-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.admin-table th {
+  background: rgba(255,255,255,.03); padding: .75rem 1rem; text-align: left;
+  font-weight: 600; color: var(--admin-mut); font-size: .75rem;
+  letter-spacing: .05em; text-transform: uppercase; border-bottom: 1px solid var(--admin-brd);
+}
+.admin-table td { padding: .85rem 1rem; border-bottom: 1px solid var(--admin-brd); color: var(--admin-txt); vertical-align: middle; }
+.admin-table tbody tr:last-child td { border-bottom: none; }
+.admin-table tbody tr:hover { background: rgba(255,255,255,.025); }
+.admin-table .actions { display: flex; gap: .4rem; }
+.admin-table .book-thumb { width: 36px; height: 48px; object-fit: cover; border-radius: 4px; background: var(--admin-brd); }
+
+/* Search bar */
+.admin-search {
+  padding: .5rem .85rem; border-radius: var(--radius);
+  border: 1px solid var(--admin-brd); background: rgba(255,255,255,.05);
+  color: var(--admin-txt); font-size: .85rem; width: 200px;
+}
+.admin-search::placeholder { color: var(--admin-mut); }
+.admin-search:focus { outline: none; border-color: var(--accent); }
+
+/* Modal in admin context */
+.admin-modal .modal {
+  background: #1F1B14; border: 1px solid var(--admin-brd); color: var(--admin-txt);
+}
+.admin-modal .modal-title { color: var(--admin-txt); }
+.admin-modal .form-label { color: var(--admin-txt); }
+.admin-modal .form-input, .admin-modal .form-select, .admin-modal .form-textarea {
+  background: rgba(255,255,255,.06); border-color: var(--admin-brd); color: var(--admin-txt);
+}
+.admin-modal .form-input:focus, .admin-modal .form-select, .admin-modal .form-select:focus { border-color: var(--accent); }
+.admin-modal .form-select option { background: #1F1B14; }
+.admin-modal .modal-footer { border-top-color: var(--admin-brd); }
+
+/* View-only note */
+.view-only-note {
+  background: rgba(212,168,67,.1); border: 1px solid rgba(212,168,67,.2);
+  border-radius: var(--radius); padding: .8rem 1rem; font-size: .83rem;
+  color: var(--gold); display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem;
+}
+
+/* =========================================================
+   BOOK DETAIL MODAL
+========================================================= */
+.book-detail-modal .modal { max-width: 620px; }
+.book-detail-inner { display: flex; gap: 1.5rem; }
+.book-detail-cover {
+  width: 160px; flex-shrink: 0; border-radius: var(--radius);
+  overflow: hidden; background: var(--surface2); aspect-ratio: 2/3;
+}
+.book-detail-cover img { width: 100%; height: 100%; object-fit: cover; }
+.book-detail-info { flex: 1; }
+.book-detail-title { font-family: var(--ff-head); font-size: 1.4rem; font-weight: 700; line-height: 1.3; }
+.book-detail-author { color: var(--text-muted); margin: .3rem 0 .8rem; font-size: .9rem; }
+.book-detail-meta { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.book-detail-desc { font-size: .88rem; color: var(--text-muted); line-height: 1.6; }
+.book-detail-actions { display: flex; gap: .7rem; margin-top: 1.2rem; flex-wrap: wrap; }
+@media(max-width:500px) { .book-detail-inner { flex-direction: column; } .book-detail-cover { width: 100%; max-height: 260px; } }
+
+/* =========================================================
+   SCROLLBAR
+========================================================= */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+#page-admin ::-webkit-scrollbar-thumb { background: var(--admin-brd); }
+
+/* =========================================================
+   SEARCH INPUT (user)
+========================================================= */
+.store-search-bar {
+  display: flex; align-items: center; gap: .7rem;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 40px; padding: .45rem 1rem;
+  transition: border-color var(--transition); max-width: 400px; width: 100%;
+}
+.store-search-bar:focus-within { border-color: var(--accent); }
+.store-search-bar input {
+  flex: 1; border: none; outline: none; background: transparent;
+  font-size: .9rem; font-family: var(--ff-body); color: var(--text);
+}
+.store-search-bar span { color: var(--text-muted); }
+.store-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+
+/* No results */
+.no-results {
+  grid-column: 1 / -1; text-align: center; padding: 3rem;
+  color: var(--text-muted); font-size: .9rem;
+}
+.no-results .big-emoji { font-size: 3rem; display: block; margin-bottom: .7rem; }
+</style>
+</head>
+<body>
+
+<!-- ======================= TOAST CONTAINER ======================= -->
+<div id="toast-container"></div>
+
+<!-- =====================================================================
+     AUTH PAGE
+===================================================================== -->
+<div id="page-auth">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo">Mak<span>taba</span></div>
+      <div class="auth-tagline">Your modern library, reimagined.</div>
+    </div>
+    <div class="auth-decoration"></div>
+  </div>
+  <div class="auth-right">
+    <!-- LOGIN VIEW -->
+    <div id="auth-login" class="auth-box">
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-subtitle">Sign in to your library account</div>
+      <div id="login-error" class="auth-error hidden"></div>
+      <form class="auth-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input id="login-email" type="email" class="form-input" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input id="login-pass" type="password" class="form-input" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="margin-top:.4rem">Sign In</button>
+      </form>
+      <div class="auth-switch">New here? <a onclick="showAuthView('signup')">Create an account →</a></div>
+      <div class="auth-demo">
+        <div class="auth-demo-title">🎭 Demo Accounts</div>
+        <button class="btn btn-outline btn-sm auth-demo-btn" onclick="demoLogin('admin')">👨‍💼 Admin</button>
+        <button class="btn btn-outline btn-sm auth-demo-btn" onclick="demoLogin('user')">📚 User (Ahmed)</button>
+        <button class="btn btn-outline btn-sm auth-demo-btn" onclick="demoLogin('user2')">📚 User (Sara)</button>
+      </div>
+    </div>
+    <!-- SIGNUP VIEW -->
+    <div id="auth-signup" class="auth-box hidden">
+      <div class="auth-title">Join Maktaba</div>
+      <div class="auth-subtitle">Create your free library account</div>
+      <div id="signup-error" class="auth-error hidden"></div>
+      <form class="auth-form" onsubmit="handleSignup(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input id="su-fname" type="text" class="form-input" placeholder="Ahmed" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input id="su-lname" type="text" class="form-input" placeholder="Hassan" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input id="su-email" type="email" class="form-input" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input id="su-pass" type="password" class="form-input" placeholder="Min 6 characters" required minlength="6" />
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="margin-top:.4rem">Create Account</button>
+      </form>
+      <div class="auth-switch">Already a member? <a onclick="showAuthView('login')">Sign in →</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     USER STOREFRONT PAGE
+===================================================================== -->
+<div id="page-user" class="hidden">
+  <!-- Nav -->
+  <nav class="user-nav">
+    <div class="user-nav-logo">Mak<span>taba</span></div>
+    <div class="user-nav-links">
+      <button class="user-nav-link active" onclick="showUserSection('catalog')">📚 Catalog</button>
+      <button class="user-nav-link" onclick="showUserSection('most-borrowed')">🏆 Most Borrowed</button>
+      <button class="user-nav-link" onclick="showUserSection('profile')">👤 My Profile</button>
+    </div>
+    <div class="user-nav-right">
+      <div class="user-avatar" id="user-avatar-initials" title="My Account">A</div>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </nav>
+
+  <!-- CATALOG SECTION -->
+  <div class="user-section active" id="user-catalog">
+    <div class="store-hero">
+      <div class="store-hero-text">
+        <h1>Discover Your Next Read</h1>
+        <p>Thousands of books at your fingertips — borrow, reserve, explore.</p>
+        <button class="btn btn-primary" onclick="document.getElementById('book-search').focus()">🔍 Search Books</button>
+      </div>
+    </div>
+
+    <!-- Category Filters -->
+    <div class="cat-filter" id="cat-filter-chips">
+      <div class="cat-chip active" data-cat="all" onclick="filterByCategory(this, 'all')">All Books</div>
+      <!-- dynamic chips injected here -->
+    </div>
+
+    <!-- Toolbar -->
+    <div class="store-toolbar">
+      <h2 class="section-title" style="margin-bottom:0" id="catalog-heading">All Books</h2>
+      <div class="store-search-bar">
+        <span>🔍</span>
+        <input id="book-search" placeholder="Search by title or author…" oninput="searchBooks(this.value)" />
+      </div>
+    </div>
+
+    <!-- Book Grid -->
+    <div class="book-grid" id="book-grid"></div>
+  </div>
+
+  <!-- MOST BORROWED SECTION -->
+  <div class="user-section" id="user-most-borrowed">
+    <h2 class="section-title">🏆 Most Borrowed Books</h2>
+    <p class="section-subtitle">Auto-calculated from borrowing records — updated in real time.</p>
+    <div class="most-borrowed-grid" id="most-borrowed-grid"></div>
+  </div>
+
+  <!-- PROFILE SECTION -->
+  <div class="user-section" id="user-profile">
+    <h2 class="section-title">My Library Profile</h2>
+    <div class="profile-grid">
+      <div>
+        <div class="profile-card">
+          <div class="profile-avatar-lg" id="profile-avatar-lg">A</div>
+          <div class="profile-name" id="profile-name-txt">Ahmed Hassan</div>
+          <div class="profile-email" id="profile-email-txt">ahmed@example.com</div>
+          <div class="profile-stat">
+            <div class="profile-stat-item">
+              <div class="profile-stat-num" id="pstat-loans">0</div>
+              <div class="profile-stat-lbl">Active Loans</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="profile-stat-num" id="pstat-reservations">0</div>
+              <div class="profile-stat-lbl">Reservations</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="profile-stat-num" id="pstat-fines">$0</div>
+              <div class="profile-stat-lbl">Fines</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="profile-sections">
+        <!-- Active Loans -->
+        <div class="profile-panel">
+          <div class="profile-panel-header">
+            <span class="profile-panel-title">📖 Active Loans</span>
+            <span class="badge badge-green" id="loans-badge">0</span>
+          </div>
+          <div class="profile-panel-body" id="loans-list"></div>
+        </div>
+        <!-- Reservations -->
+        <div class="profile-panel">
+          <div class="profile-panel-header">
+            <span class="profile-panel-title">🕐 Pending Reservations</span>
+            <span class="badge badge-gold" id="reservations-badge">0</span>
+          </div>
+          <div class="profile-panel-body" id="reservations-list"></div>
+        </div>
+        <!-- Fines -->
+        <div class="profile-panel">
+          <div class="profile-panel-header">
+            <span class="profile-panel-title">💳 Unpaid Fines</span>
+            <span class="badge badge-red" id="fines-badge">0</span>
+          </div>
+          <div class="profile-panel-body" id="fines-list"></div>
+          <div style="padding:.8rem 1.3rem; border-top: 1px solid var(--border);">
+            <button class="btn btn-success btn-sm" onclick="makePayment()">💳 Make a Payment</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- end #page-user -->
+
+<!-- =====================================================================
+     ADMIN DASHBOARD PAGE
+===================================================================== -->
+<div id="page-admin" class="hidden">
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="admin-logo">
+      <div class="admin-logo-text">Maktaba</div>
+      <div class="admin-logo-sub">Admin Dashboard</div>
+    </div>
+    <nav class="admin-nav">
+      <div class="admin-nav-section">Overview</div>
+      <button class="admin-nav-item active" onclick="showAdminSection('overview', this)">
+        <span class="icon">📊</span> Overview
+      </button>
+
+      <div class="admin-nav-section" style="margin-top:.8rem">Library</div>
+      <button class="admin-nav-item" onclick="showAdminSection('categories', this)">
+        <span class="icon">🏷️</span> Categories
+      </button>
+      <button class="admin-nav-item" onclick="showAdminSection('books', this)">
+        <span class="icon">📚</span> Books
+      </button>
+      <button class="admin-nav-item" onclick="showAdminSection('authors', this)">
+        <span class="icon">✍️</span> Authors
+      </button>
+      <button class="admin-nav-item" onclick="showAdminSection('most-borrowed-admin', this)">
+        <span class="icon">🏆</span> Most Borrowed
+      </button>
+
+      <div class="admin-nav-section" style="margin-top:.8rem">People</div>
+      <button class="admin-nav-item" onclick="showAdminSection('members', this)">
+        <span class="icon">👥</span> Members
+      </button>
+      <button class="admin-nav-item" onclick="showAdminSection('staff', this)">
+        <span class="icon">👨‍💼</span> Staff
+      </button>
+
+      <div class="admin-nav-section" style="margin-top:.8rem">Transactions</div>
+      <button class="admin-nav-item" onclick="showAdminSection('loans', this)">
+        <span class="icon">📋</span> Loans
+      </button>
+      <button class="admin-nav-item" onclick="showAdminSection('fines', this)">
+        <span class="icon">💰</span> Fines
+      </button>
+    </nav>
+    <div class="admin-bottom">
+      <button class="admin-nav-item" onclick="logout()" style="color:#ef5555;">
+        <span class="icon">🚪</span> Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- Content -->
+  <div class="admin-content">
+    <div class="admin-topbar">
+      <span class="admin-topbar-title" id="admin-topbar-title">Overview</span>
+      <span style="font-size:.82rem;color:var(--admin-mut)" id="admin-topbar-user">Admin</span>
+    </div>
+    <div class="admin-section-content">
+
+      <!-- OVERVIEW -->
+      <div class="admin-section active" id="admin-overview">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Dashboard Overview</div>
+            <div class="admin-section-sub">System-wide statistics at a glance</div>
+          </div>
+        </div>
+        <div class="stats-row" id="stats-row"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;" id="overview-tables"></div>
+      </div>
+
+      <!-- CATEGORIES -->
+      <div class="admin-section" id="admin-categories">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Categories</div>
+            <div class="admin-section-sub">Manage book categories</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-category')">+ Add Category</button>
+        </div>
+        <div class="admin-table-wrap">
+          <div class="admin-table-header">
+            <span class="admin-table-title">All Categories</span>
+          </div>
+          <table class="admin-table">
+            <thead><tr><th>Category ID</th><th>Category Name</th><th>Books</th><th>Actions</th></tr></thead>
+            <tbody id="tbody-categories"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BOOKS -->
+      <div class="admin-section" id="admin-books">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Books</div>
+            <div class="admin-section-sub">Manage the book catalog</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-book')">+ Add Book</button>
+        </div>
+        <div class="admin-table-wrap">
+          <div class="admin-table-header">
+            <span class="admin-table-title">All Books</span>
+            <input class="admin-search" placeholder="Search books…" oninput="searchAdminTable('books',this.value)" />
+          </div>
+          <table class="admin-table">
+            <thead><tr><th>Cover</th><th>Title</th><th>Author</th><th>Category</th><th>Copies</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="tbody-books"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- AUTHORS -->
+      <div class="admin-section" id="admin-authors">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Authors</div>
+            <div class="admin-section-sub">Manage author profiles</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-author')">+ Add Author</button>
+        </div>
+        <div class="admin-table-wrap">
+          <div class="admin-table-header"><span class="admin-table-title">All Authors</span></div>
+          <table class="admin-table">
+            <thead><tr><th>Author ID</th><th>Name</th><th>Nationality</th><th>Books</th><th>Actions</th></tr></thead>
+            <tbody id="tbody-authors"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MOST BORROWED (admin) -->
+      <div class="admin-section" id="admin-most-borrowed-admin">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Most Borrowed</div>
+            <div class="admin-section-sub">Auto-calculated ranking — view only</div>
+          </div>
+        </div>
+        <div class="view-only-note">
+          ⚠️ This data is automatically calculated from loan records. No manual edits are allowed.
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Rank</th><th>Cover</th><th>Title</th><th>Author</th><th>Category</th><th>Times Borrowed</th></tr></thead>
+            <tbody id="tbody-most-borrowed"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MEMBERS -->
+      <div class="admin-section" id="admin-members">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Members</div>
+            <div class="admin-section-sub">Library member accounts</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-member')">+ Add Member</button>
+        </div>
+        <div class="admin-table-wrap">
+          <div class="admin-table-header"><span class="admin-table-title">All Members</span></div>
+          <table class="admin-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="tbody-members"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STAFF -->
+      <div class="admin-section" id="admin-staff">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Staff</div>
+            <div class="admin-section-sub">Library staff and administrators</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-staff')">+ Add Staff</button>
+        </div>
+        <div class="admin-table-wrap">
+          <div class="admin-table-header"><span class="admin-table-title">All Staff</span></div>
+          <table class="admin-table">
+            <thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Email</th><th>Actions</th></tr></thead>
+            <tbody id="tbody-staff"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LOANS -->
+      <div class="admin-section" id="admin-loans">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Loans</div>
+            <div class="admin-section-sub">Track active and returned book loans</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-loan')">+ Add Loan</button>
+        </div>
+        <div class="admin-table-wrap">
+          <div class="admin-table-header"><span class="admin-table-title">All Loans</span></div>
+          <table class="admin-table">
+            <thead><tr><th>Loan ID</th><th>Member</th><th>Book</th><th>Borrowed</th><th>Due</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="tbody-loans"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FINES -->
+      <div class="admin-section" id="admin-fines">
+        <div class="admin-section-header">
+          <div>
+            <div class="admin-section-title">Fines</div>
+            <div class="admin-section-sub">Manage overdue fines and payments</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-fine')">+ Add Fine</button>
+        </div>
+        <div class="admin-table-wrap">
+          <div class="admin-table-header"><span class="admin-table-title">All Fines</span></div>
+          <table class="admin-table">
+            <thead><tr><th>Fine ID</th><th>Member</th><th>Loan</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="tbody-fines"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- end admin-section-content -->
+  </div><!-- end admin-content -->
+</div><!-- end #page-admin -->
+
+<!-- =====================================================================
+     MODALS
+===================================================================== -->
+
+<!-- Category Modal -->
+<div class="modal-overlay hidden admin-modal" id="modal-category" onclick="closeModalOnBg(event,'modal-category')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-category-title">Add Category</span>
+      <button class="modal-close" onclick="closeModal('modal-category')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Category ID</label>
+        <input id="cat-id" class="form-input" placeholder="e.g. CAT-001" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category Name</label>
+        <input id="cat-name" class="form-input" placeholder="e.g. Fiction" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-category')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCategory()">Save Category</button>
+    </div>
+  </div>
+</div>
+
+<!-- Book Modal -->
+<div class="modal-overlay hidden admin-modal" id="modal-book" onclick="closeModalOnBg(event,'modal-book')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-book-title">Add Book</span>
+      <button class="modal-close" onclick="closeModal('modal-book')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input id="book-title-in" class="form-input" placeholder="Book title" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Author</label>
+        <select id="book-author-in" class="form-select">
+          <option value="">Select author…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select id="book-cat-in" class="form-select">
+          <option value="">Select category…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Available Copies</label>
+        <input id="book-copies-in" type="number" class="form-input" placeholder="e.g. 5" min="0" />
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:.8rem">
+      <label class="form-label">Cover Image URL</label>
+      <input id="book-cover-in" class="form-input" placeholder="https://…" />
+    </div>
+    <div class="form-group" style="margin-top:.8rem">
+      <label class="form-label">Description</label>
+      <textarea id="book-desc-in" class="form-textarea" placeholder="Short description…"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-book')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveBook()">Save Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- Author Modal -->
+<div class="modal-overlay hidden admin-modal" id="modal-author" onclick="closeModalOnBg(event,'modal-author')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-author-title">Add Author</span>
+      <button class="modal-close" onclick="closeModal('modal-author')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">First Name</label>
+        <input id="auth-fname" class="form-input" placeholder="First name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Last Name</label>
+        <input id="auth-lname" class="form-input" placeholder="Last name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nationality</label>
+        <input id="auth-nat" class="form-input" placeholder="e.g. Egyptian" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Birth Year</label>
+        <input id="auth-year" type="number" class="form-input" placeholder="e.g. 1965" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-author')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAuthor()">Save Author</button>
+    </div>
+  </div>
+</div>
+
+<!-- Member Modal -->
+<div class="modal-overlay hidden admin-modal" id="modal-member" onclick="closeModalOnBg(event,'modal-member')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-member-title">Add Member</span>
+      <button class="modal-close" onclick="closeModal('modal-member')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">First Name</label>
+        <input id="mem-fname" class="form-input" placeholder="First name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Last Name</label>
+        <input id="mem-lname" class="form-input" placeholder="Last name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input id="mem-email" type="email" class="form-input" placeholder="email@example.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input id="mem-pass" type="password" class="form-input" placeholder="Password" />
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:.8rem">
+      <label class="form-label">Status</label>
+      <select id="mem-status" class="form-select">
+        <option value="Active">Active</option>
+        <option value="Suspended">Suspended</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-member')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMember()">Save Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- Staff Modal -->
+<div class="modal-overlay hidden admin-modal" id="modal-staff" onclick="closeModalOnBg(event,'modal-staff')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-staff-title">Add Staff</span>
+      <button class="modal-close" onclick="closeModal('modal-staff')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">First Name</label>
+        <input id="stf-fname" class="form-input" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Last Name</label>
+        <input id="stf-lname" class="form-input" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select id="stf-role" class="form-select">
+          <option>Librarian</option>
+          <option>Assistant</option>
+          <option>Admin</option>
+          <option>IT Support</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input id="stf-email" type="email" class="form-input" placeholder="email@example.com" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-staff')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStaff()">Save Staff</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loan Modal -->
+<div class="modal-overlay hidden admin-modal" id="modal-loan" onclick="closeModalOnBg(event,'modal-loan')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-loan-title">Add Loan</span>
+      <button class="modal-close" onclick="closeModal('modal-loan')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Member</label>
+        <select id="loan-member-in" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Book</label>
+        <select id="loan-book-in" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Borrow Date</label>
+        <input id="loan-borrow-in" type="date" class="form-input" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input id="loan-due-in" type="date" class="form-input" />
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:.8rem">
+      <label class="form-label">Status</label>
+      <select id="loan-status-in" class="form-select">
+        <option value="Active">Active</option>
+        <option value="Returned">Returned</option>
+        <option value="Overdue">Overdue</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-loan')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLoan()">Save Loan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fine Modal -->
+<div class="modal-overlay hidden admin-modal" id="modal-fine" onclick="closeModalOnBg(event,'modal-fine')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-fine-title">Add Fine</span>
+      <button class="modal-close" onclick="closeModal('modal-fine')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Member</label>
+        <select id="fine-member-in" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Loan ID</label>
+        <select id="fine-loan-in" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Amount ($)</label>
+        <input id="fine-amount-in" type="number" class="form-input" placeholder="e.g. 5.00" min="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select id="fine-status-in" class="form-select">
+          <option value="Unpaid">Unpaid</option>
+          <option value="Paid">Paid</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-fine')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveFine()">Save Fine</button>
+    </div>
+  </div>
+</div>
+
+<!-- Book Detail Modal (User side) -->
+<div class="modal-overlay hidden book-detail-modal" id="modal-book-detail" onclick="closeModalOnBg(event,'modal-book-detail')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">Book Details</span>
+      <button class="modal-close" onclick="closeModal('modal-book-detail')">×</button>
+    </div>
+    <div class="book-detail-inner" id="book-detail-content"></div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     JAVASCRIPT
+===================================================================== -->
+<script>
+// =====================================================
+//  DATABASE (in-memory)
+// =====================================================
+let db = {
+  currentUser: null,
+  editingId: null,
+
+  users: [
+    { id: 'USR-001', fname: 'Admin', lname: 'User', email: 'admin@maktaba.com', password: 'admin123', role: 'admin', joined: '2023-01-01', status: 'Active' },
+    { id: 'USR-002', fname: 'Ahmed',  lname: 'Hassan',  email: 'ahmed@example.com',  password: 'user123', role: 'user', joined: '2024-03-15', status: 'Active' },
+    { id: 'USR-003', fname: 'Sara',   lname: 'Mohamed', email: 'sara@example.com',   password: 'user123', role: 'user', joined: '2024-05-20', status: 'Active' },
+  ],
+
+  categories: [
+    { id: 'CAT-001', name: 'Fiction' },
+    { id: 'CAT-002', name: 'Science' },
+    { id: 'CAT-003', name: 'History' },
+    { id: 'CAT-004', name: 'Philosophy' },
+  ],
+
+  authors: [
+    { id: 'AUT-001', fname: 'Naguib',     lname: 'Mahfouz',    nationality: 'Egyptian',  year: 1911 },
+    { id: 'AUT-002', fname: 'George',     lname: 'Orwell',     nationality: 'British',   year: 1903 },
+    { id: 'AUT-003', fname: 'Yuval Noah', lname: 'Harari',     nationality: 'Israeli',   year: 1976 },
+    { id: 'AUT-004', fname: 'Dostoevsky', lname: 'Fyodor',     nationality: 'Russian',   year: 1821 },
+    { id: 'AUT-005', fname: 'Frank',      lname: 'Herbert',    nationality: 'American',  year: 1920 },
+    { id: 'AUT-006', fname: 'Carl',       lname: 'Sagan',      nationality: 'American',  year: 1934 },
+  ],
+
+  books: [
+    { id: 'BOK-001', title: 'Cairo Trilogy',          authorId: 'AUT-001', catId: 'CAT-001', copies: 4, cover: 'https://images-na.ssl-images-amazon.com/images/I/81ZKjMD4CpL.jpg',  desc: 'A sweeping saga of a Cairo family across three generations, reflecting Egyptian society.' },
+    { id: 'BOK-002', title: 'Nineteen Eighty-Four',   authorId: 'AUT-002', catId: 'CAT-001', copies: 2, cover: 'https://images-na.ssl-images-amazon.com/images/I/71kxa29HMqL.jpg',  desc: 'A dystopian novel set in a totalitarian society ruled by Big Brother.' },
+    { id: 'BOK-003', title: 'Sapiens',                authorId: 'AUT-003', catId: 'CAT-003', copies: 3, cover: 'https://images-na.ssl-images-amazon.com/images/I/71ZvLKzVj1L.jpg',  desc: 'A brief history of humankind — from ancient foragers to today.' },
+    { id: 'BOK-004', title: 'Crime and Punishment',   authorId: 'AUT-004', catId: 'CAT-004', copies: 1, cover: 'https://images-na.ssl-images-amazon.com/images/I/71RkxXTOdiL.jpg',  desc: 'A psychological novel about guilt, suffering, and moral redemption.' },
+    { id: 'BOK-005', title: 'Dune',                   authorId: 'AUT-005', catId: 'CAT-001', copies: 5, cover: 'https://images-na.ssl-images-amazon.com/images/I/91B61jn2mYL.jpg',  desc: 'An epic science-fiction novel set on the desert planet Arrakis.' },
+    { id: 'BOK-006', title: 'Cosmos',                 authorId: 'AUT-006', catId: 'CAT-002', copies: 3, cover: 'https://images-na.ssl-images-amazon.com/images/I/71RkxXTOdiL.jpg',  desc: 'A landmark exploration of the universe and our place in it.' },
+    { id: 'BOK-007', title: 'Homo Deus',              authorId: 'AUT-003', catId: 'CAT-003', copies: 0, cover: 'https://images-na.ssl-images-amazon.com/images/I/71hnzQKVc-L.jpg',  desc: 'A brief history of tomorrow — exploring futures for humanity.' },
+    { id: 'BOK-008', title: 'Animal Farm',            authorId: 'AUT-002', catId: 'CAT-001', copies: 2, cover: 'https://images-na.ssl-images-amazon.com/images/I/71jMGdRfmTL.jpg',  desc: 'A satirical allegorical novella about a farm overtaken by animals.' },
+  ],
+
+  staff: [
+    { id: 'STF-001', fname: 'Layla', lname: 'Ibrahim', role: 'Librarian',  email: 'layla@maktaba.com' },
+    { id: 'STF-002', fname: 'Omar',  lname: 'Khalil',  role: 'IT Support', email: 'omar@maktaba.com'  },
+  ],
+
+  loans: [
+    { id: 'LNS-001', memberId: 'USR-002', bookId: 'BOK-001', borrowed: '2025-04-01', due: '2025-04-15', status: 'Active' },
+    { id: 'LNS-002', memberId: 'USR-002', bookId: 'BOK-003', borrowed: '2025-03-10', due: '2025-03-24', status: 'Returned' },
+    { id: 'LNS-003', memberId: 'USR-003', bookId: 'BOK-002', borrowed: '2025-04-05', due: '2025-04-19', status: 'Active' },
+    { id: 'LNS-004', memberId: 'USR-002', bookId: 'BOK-005', borrowed: '2025-02-01', due: '2025-02-15', status: 'Returned' },
+    { id: 'LNS-005', memberId: 'USR-003', bookId: 'BOK-005', borrowed: '2025-03-01', due: '2025-03-15', status: 'Returned' },
+  ],
+
+  reservations: [
+    { id: 'RES-001', memberId: 'USR-002', bookId: 'BOK-007', date: '2025-04-20', status: 'Pending' },
+  ],
+
+  fines: [
+    { id: 'FIN-001', memberId: 'USR-002', loanId: 'LNS-002', amount: 3.50, status: 'Unpaid' },
+  ],
+};
+
+// =====================================================
+//  HELPERS
+// =====================================================
+const $ = id => document.getElementById(id);
+const nextId = (prefix, arr) => {
+  const nums = arr.map(x => parseInt(x.id.split('-')[1]) || 0);
+  const next = nums.length ? Math.max(...nums) + 1 : 1;
+  return `${prefix}-${String(next).padStart(3,'0')}`;
+};
+const getBook     = id => db.books.find(b => b.id === id);
+const getAuthor   = id => db.authors.find(a => a.id === id);
+const getCat      = id => db.categories.find(c => c.id === id);
+const getMember   = id => db.users.find(u => u.id === id);
+const authorName  = id => { const a = getAuthor(id); return a ? `${a.fname} ${a.lname}` : '—'; };
+const catName     = id => { const c = getCat(id); return c ? c.name : '—'; };
+const memberName  = id => { const m = getMember(id); return m ? `${m.fname} ${m.lname}` : '—'; };
+const today = () => new Date().toISOString().split('T')[0];
+const bookBorrowCount = bookId => db.loans.filter(l => l.bookId === bookId).length;
+
+function showToast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  $('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function openModal(id) {
+  $(id).classList.remove('hidden');
+}
+function closeModal(id) {
+  $(id).classList.add('hidden');
+  db.editingId = null;
+}
+function closeModalOnBg(e, id) {
+  if (e.target === $(id)) closeModal(id);
+}
+
+// =====================================================
+//  AUTH
+// =====================================================
+function showAuthView(view) {
+  $('auth-login').classList.toggle('hidden', view !== 'login');
+  $('auth-signup').classList.toggle('hidden', view !== 'signup');
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = $('login-email').value.trim();
+  const pass  = $('login-pass').value;
+  const user  = db.users.find(u => u.email === email && u.password === pass);
+  if (!user) {
+    $('login-error').textContent = 'Invalid email or password.';
+    $('login-error').classList.remove('hidden');
+    return;
+  }
+  $('login-error').classList.add('hidden');
+  loginUser(user);
+}
+
+function handleSignup(e) {
+  e.preventDefault();
+  const email = $('su-email').value.trim();
+  if (db.users.find(u => u.email === email)) {
+    $('signup-error').textContent = 'An account with this email already exists.';
+    $('signup-error').classList.remove('hidden');
+    return;
+  }
+  const newUser = {
+    id: nextId('USR', db.users), fname: $('su-fname').value.trim(),
+    lname: $('su-lname').value.trim(), email,
+    password: $('su-pass').value, role: 'user',
+    joined: today(), status: 'Active',
+  };
+  db.users.push(newUser);
+  showToast('Account created! Welcome 🎉', 'success');
+  loginUser(newUser);
+}
+
+function demoLogin(who) {
+  const map = { admin: 'admin@maktaba.com', user: 'ahmed@example.com', user2: 'sara@example.com' };
+  const user = db.users.find(u => u.email === map[who]);
+  if (user) loginUser(user);
+}
+
+function loginUser(user) {
+  db.currentUser = user;
+  $('page-auth').classList.add('hidden');
+  if (user.role === 'admin') {
+    $('page-admin').classList.remove('hidden');
+    $('admin-topbar-user').textContent = `${user.fname} ${user.lname} (Admin)`;
+    renderAdminOverview();
+    renderAdminCategories();
+    renderAdminBooks();
+    renderAdminAuthors();
+    renderAdminMostBorrowed();
+    renderAdminMembers();
+    renderAdminStaff();
+    renderAdminLoans();
+    renderAdminFines();
+  } else {
+    $('page-user').classList.remove('hidden');
+    $('user-avatar-initials').textContent = user.fname[0].toUpperCase();
+    $('profile-avatar-lg').textContent    = user.fname[0].toUpperCase();
+    renderCatalog();
+    renderCategoryChips();
+    renderMostBorrowedUser();
+    renderUserProfile();
+  }
+}
+
+function logout() {
+  db.currentUser = null;
+  $('page-user').classList.add('hidden');
+  $('page-admin').classList.add('hidden');
+  $('page-auth').classList.remove('hidden');
+  $('login-email').value = '';
+  $('login-pass').value  = '';
+  showAuthView('login');
+}
+
+// =====================================================
+//  USER NAVIGATION
+// =====================================================
+function showUserSection(name) {
+  document.querySelectorAll('.user-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.user-nav-link').forEach(l => l.classList.remove('active'));
+  $(`user-${name}`).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'profile') renderUserProfile();
+  if (name === 'most-borrowed') renderMostBorrowedUser();
+}
+
+// =====================================================
+//  CATALOG
+// =====================================================
+let activeCategory = 'all';
+let activeSearch   = '';
+
+function renderCategoryChips() {
+  const container = $('cat-filter-chips');
+  // Clear all except "All"
+  [...container.querySelectorAll('[data-cat]:not([data-cat="all"])')].forEach(el => el.remove());
+  db.categories.forEach(cat => {
+    const chip = document.createElement('div');
+    chip.className = 'cat-chip';
+    chip.dataset.cat = cat.id;
+    chip.textContent = cat.name;
+    chip.onclick = () => filterByCategory(chip, cat.id);
+    container.appendChild(chip);
+  });
+}
+
+function filterByCategory(el, catId) {
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  activeCategory = catId;
+  renderCatalog();
+  const heading = catId === 'all' ? 'All Books' : catName(catId);
+  $('catalog-heading').textContent = heading;
+}
+
+function searchBooks(val) {
+  activeSearch = val.toLowerCase();
+  renderCatalog();
+}
+
+function renderCatalog() {
+  const grid = $('book-grid');
+  grid.innerHTML = '';
+  const filtered = db.books.filter(b => {
+    const matchCat = activeCategory === 'all' || b.catId === activeCategory;
+    const matchQ   = !activeSearch || b.title.toLowerCase().includes(activeSearch) || authorName(b.authorId).toLowerCase().includes(activeSearch);
+    return matchCat && matchQ;
+  });
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="no-results"><span class="big-emoji">📭</span>No books found.</div>`;
+    return;
+  }
+  filtered.forEach(book => grid.appendChild(createBookCard(book)));
+}
+
+function createBookCard(book) {
+  const outOfStock = book.copies === 0;
+  const div = document.createElement('div');
+  div.className = 'book-card';
+  div.innerHTML = `
+    <div class="book-cover-wrap" onclick="openBookDetail('${book.id}')">
+      ${book.cover
+        ? `<img src="${book.cover}" alt="${book.title}" onerror="this.parentElement.innerHTML='<div class=book-cover-placeholder>📖</div>'" />`
+        : `<div class="book-cover-placeholder">📖</div>`}
+      ${outOfStock ? `<span class="book-stock-badge badge badge-red">Out of Stock</span>` : ''}
+    </div>
+    <div class="book-info" onclick="openBookDetail('${book.id}')">
+      <div class="book-title">${book.title}</div>
+      <div class="book-author">${authorName(book.authorId)}</div>
+      <span class="book-cat-tag">${catName(book.catId)}</span>
+    </div>
+    <div class="book-actions">
+      <button class="btn btn-primary btn-sm" onclick="borrowBook('${book.id}')" ${outOfStock?'disabled':''}>Borrow</button>
+      <button class="btn btn-outline btn-sm" onclick="reserveBook('${book.id}')" ${outOfStock?'disabled':''}>Reserve</button>
+    </div>`;
+  return div;
+}
+
+function openBookDetail(bookId) {
+  const book = getBook(bookId);
+  const outOfStock = book.copies === 0;
+  $('book-detail-content').innerHTML = `
+    <div class="book-detail-cover">
+      ${book.cover
+        ? `<img src="${book.cover}" alt="${book.title}" onerror="this.style.display='none'" />`
+        : `<div class="book-cover-placeholder" style="height:100%;font-size:4rem">📖</div>`}
+    </div>
+    <div class="book-detail-info">
+      <div class="book-detail-title">${book.title}</div>
+      <div class="book-detail-author">by ${authorName(book.authorId)}</div>
+      <div class="book-detail-meta">
+        <span class="badge badge-accent">${catName(book.catId)}</span>
+        <span class="badge ${outOfStock?'badge-red':'badge-green'}">${outOfStock?'Out of Stock':`${book.copies} available`}</span>
+      </div>
+      <div class="book-detail-desc">${book.desc || 'No description available.'}</div>
+      <div class="book-detail-actions">
+        <button class="btn btn-primary" onclick="borrowBook('${book.id}');closeModal('modal-book-detail')" ${outOfStock?'disabled':''}>📖 Borrow</button>
+        <button class="btn btn-outline" onclick="reserveBook('${book.id}');closeModal('modal-book-detail')" ${outOfStock?'disabled':''}>🕐 Reserve</button>
+      </div>
+    </div>`;
+  openModal('modal-book-detail');
+}
+
+function borrowBook(bookId) {
+  const book = getBook(bookId);
+  if (book.copies <= 0) { showToast('No copies available!', 'error'); return; }
+  const due = new Date(); due.setDate(due.getDate() + 14);
+  const loan = {
+    id: nextId('LNS', db.loans),
+    memberId: db.currentUser.id, bookId,
+    borrowed: today(),
+    due: due.toISOString().split('T')[0],
+    status: 'Active',
+  };
+  db.loans.push(loan);
+  book.copies--;
+  showToast(`"${book.title}" borrowed! Due ${loan.due} 📖`, 'success');
+  renderCatalog();
+  renderMostBorrowedUser();
+}
+
+function reserveBook(bookId) {
+  const book = getBook(bookId);
+  const alreadyReserved = db.reservations.find(r => r.memberId === db.currentUser.id && r.bookId === bookId && r.status === 'Pending');
+  if (alreadyReserved) { showToast('Already reserved!', 'error'); return; }
+  db.reservations.push({
+    id: nextId('RES', db.reservations),
+    memberId: db.currentUser.id, bookId,
+    date: today(), status: 'Pending',
+  });
+  showToast(`"${book.title}" reserved! We'll notify you 🕐`, 'info');
+}
+
+// =====================================================
+//  MOST BORROWED (user)
+// =====================================================
+function renderMostBorrowedUser() {
+  const grid = $('most-borrowed-grid');
+  grid.innerHTML = '';
+  const sorted = [...db.books].sort((a,b) => bookBorrowCount(b.id) - bookBorrowCount(a.id)).slice(0,6);
+  const ranks = ['gold','silver','bronze'];
+  sorted.forEach((book, i) => {
+    const count = bookBorrowCount(book.id);
+    const div = document.createElement('div');
+    div.className = 'mb-card';
+    div.innerHTML = `
+      <div class="mb-rank ${ranks[i]||''}">${i+1}</div>
+      ${book.cover
+        ? `<img class="mb-cover" src="${book.cover}" alt="${book.title}" onerror="this.style.display='none'" />`
+        : `<div class="mb-cover" style="background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:1.4rem">📖</div>`}
+      <div class="mb-info">
+        <div class="mb-title">${book.title}</div>
+        <div class="mb-author">${authorName(book.authorId)}</div>
+        <div class="mb-count">🔁 ${count} borrow${count!==1?'s':''}</div>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+// =====================================================
+//  USER PROFILE
+// =====================================================
+function renderUserProfile() {
+  const uid = db.currentUser.id;
+  const user = db.currentUser;
+  $('profile-name-txt').textContent  = `${user.fname} ${user.lname}`;
+  $('profile-email-txt').textContent = user.email;
+
+  const myLoans  = db.loans.filter(l => l.memberId === uid && l.status === 'Active');
+  const myRes    = db.reservations.filter(r => r.memberId === uid && r.status === 'Pending');
+  const myFines  = db.fines.filter(f => f.memberId === uid && f.status === 'Unpaid');
+  const totalFine = myFines.reduce((s,f) => s + f.amount, 0);
+
+  $('pstat-loans').textContent        = myLoans.length;
+  $('pstat-reservations').textContent = myRes.length;
+  $('pstat-fines').textContent        = `$${totalFine.toFixed(2)}`;
+  $('loans-badge').textContent        = myLoans.length;
+  $('reservations-badge').textContent = myRes.length;
+  $('fines-badge').textContent        = myFines.length;
+
+  // Loans
+  const loansList = $('loans-list');
+  if (!myLoans.length) {
+    loansList.innerHTML = `<div class="empty-state"><div class="emoji">📖</div>No active loans.</div>`;
+  } else {
+    loansList.innerHTML = myLoans.map(l => `
+      <div class="loan-item">
+        <div>
+          <div class="loan-title">${getBook(l.bookId)?.title||'Unknown'}</div>
+          <div class="loan-dates">Borrowed ${l.borrowed} · Due ${l.due}</div>
+        </div>
+        <span class="badge badge-green">Active</span>
+      </div>`).join('');
+  }
+
+  // Reservations
+  const resList = $('reservations-list');
+  if (!myRes.length) {
+    resList.innerHTML = `<div class="empty-state"><div class="emoji">🕐</div>No pending reservations.</div>`;
+  } else {
+    resList.innerHTML = myRes.map(r => `
+      <div class="loan-item">
+        <div>
+          <div class="loan-title">${getBook(r.bookId)?.title||'Unknown'}</div>
+          <div class="loan-dates">Reserved on ${r.date}</div>
+        </div>
+        <span class="badge badge-gold">Pending</span>
+      </div>`).join('');
+  }
+
+  // Fines
+  const finesList = $('fines-list');
+  if (!myFines.length) {
+    finesList.innerHTML = `<div class="empty-state"><div class="emoji">✅</div>No unpaid fines. You're all clear!</div>`;
+  } else {
+    finesList.innerHTML = myFines.map(f => `
+      <div class="fine-item">
+        <div>
+          <div class="loan-title">Fine for Loan ${f.loanId}</div>
+        </div>
+        <span class="fine-amount">$${f.amount.toFixed(2)}</span>
+      </div>`).join('');
+  }
+}
+
+function makePayment() {
+  const uid = db.currentUser.id;
+  const unpaid = db.fines.filter(f => f.memberId === uid && f.status === 'Unpaid');
+  if (!unpaid.length) { showToast('No unpaid fines!', 'info'); return; }
+  unpaid.forEach(f => f.status = 'Paid');
+  showToast(`Payment successful! $${unpaid.reduce((s,f)=>s+f.amount,0).toFixed(2)} paid 💳`, 'success');
+  renderUserProfile();
+}
+
+// =====================================================
+//  ADMIN NAVIGATION
+// =====================================================
+function showAdminSection(name, btn) {
+  document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.admin-nav-item').forEach(b => b.classList.remove('active'));
+  $(`admin-${name}`).classList.add('active');
+  btn.classList.add('active');
+  const titles = {
+    overview:'Overview', categories:'Categories', books:'Books', authors:'Authors',
+    'most-borrowed-admin':'Most Borrowed', members:'Members', staff:'Staff', loans:'Loans', fines:'Fines'
+  };
+  $('admin-topbar-title').textContent = titles[name] || name;
+}
+
+// =====================================================
+//  ADMIN — OVERVIEW
+// =====================================================
+function renderAdminOverview() {
+  const stats = [
+    { icon:'📚', num: db.books.length,      lbl: 'Total Books'   },
+    { icon:'👥', num: db.users.filter(u=>u.role==='user').length, lbl: 'Members' },
+    { icon:'📋', num: db.loans.filter(l=>l.status==='Active').length, lbl: 'Active Loans' },
+    { icon:'💰', num: `$${db.fines.filter(f=>f.status==='Unpaid').reduce((s,f)=>s+f.amount,0).toFixed(2)}`, lbl: 'Unpaid Fines' },
+  ];
+  $('stats-row').innerHTML = stats.map(s => `
+    <div class="stat-card">
+      <div class="stat-card-icon">${s.icon}</div>
+      <div class="stat-card-num">${s.num}</div>
+      <div class="stat-card-lbl">${s.lbl}</div>
+    </div>`).join('');
+
+  const overviewTables = $('overview-tables');
+  // Recent loans
+  const recentLoans = [...db.loans].reverse().slice(0,5);
+  overviewTables.innerHTML = `
+    <div class="admin-table-wrap">
+      <div class="admin-table-header"><span class="admin-table-title">Recent Loans</span></div>
+      <table class="admin-table">
+        <thead><tr><th>Member</th><th>Book</th><th>Status</th></tr></thead>
+        <tbody>${recentLoans.map(l=>`
+          <tr>
+            <td>${memberName(l.memberId)}</td>
+            <td>${getBook(l.bookId)?.title||'—'}</td>
+            <td>${loanBadge(l.status)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="admin-table-wrap">
+      <div class="admin-table-header"><span class="admin-table-title">Most Popular Books</span></div>
+      <table class="admin-table">
+        <thead><tr><th>Title</th><th>Borrows</th></tr></thead>
+        <tbody>${[...db.books].sort((a,b)=>bookBorrowCount(b.id)-bookBorrowCount(a.id)).slice(0,5).map(b=>`
+          <tr>
+            <td>${b.title}</td>
+            <td><span class="badge badge-accent">${bookBorrowCount(b.id)}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+const loanBadge = s => ({
+  Active:   '<span class="badge badge-green">Active</span>',
+  Returned: '<span class="badge badge-muted">Returned</span>',
+  Overdue:  '<span class="badge badge-red">Overdue</span>',
+}[s] || s);
+
+// =====================================================
+//  ADMIN — CATEGORIES
+// =====================================================
+function renderAdminCategories() {
+  const tbody = $('tbody-categories');
+  tbody.innerHTML = '';
+  db.categories.forEach(cat => {
+    const booksInCat = db.books.filter(b => b.catId === cat.id).length;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code style="color:var(--gold);font-size:.82rem">${cat.id}</code></td>
+      <td style="font-weight:500">${cat.name}</td>
+      <td><span class="badge badge-accent">${booksInCat}</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-xs" onclick="editCategory('${cat.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs"  onclick="deleteCategory('${cat.id}')">🗑️</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function openModal_Category_clear() {
+  $('modal-category-title').textContent = 'Add Category';
+  $('cat-id').value = ''; $('cat-name').value = '';
+  db.editingId = null;
+  openModal('modal-category');
+}
+
+function editCategory(id) {
+  const cat = getCat(id);
+  $('modal-category-title').textContent = 'Edit Category';
+  $('cat-id').value = cat.id; $('cat-name').value = cat.name;
+  db.editingId = id;
+  openModal('modal-category');
+}
+
+function saveCategory() {
+  const id = $('cat-id').value.trim();
+  const name = $('cat-name').value.trim();
+  if (!id || !name) { showToast('Both fields are required!', 'error'); return; }
+
+  if (db.editingId) {
+    const cat = getCat(db.editingId);
+    cat.id = id; cat.name = name;
+    // Update bookIds if id changed
+    if (db.editingId !== id) {
+      db.books.forEach(b => { if (b.catId === db.editingId) b.catId = id; });
+    }
+    showToast('Category updated ✅', 'success');
+  } else {
+    if (db.categories.find(c => c.id === id)) { showToast('ID already exists!', 'error'); return; }
+    db.categories.push({ id, name });
+    showToast(`Category "${name}" added ✅`, 'success');
+  }
+  closeModal('modal-category');
+  renderAdminCategories();
+  renderCategoryChips();
+  renderCatalog();
+  renderAdminOverview();
+}
+
+function deleteCategory(id) {
+  if (!confirm('Delete this category? Books in it will lose their category.')) return;
+  db.categories = db.categories.filter(c => c.id !== id);
+  renderAdminCategories();
+  renderCategoryChips();
+  renderCatalog();
+  showToast('Category deleted', 'info');
+}
+
+// =====================================================
+//  ADMIN — BOOKS
+// =====================================================
+function renderAdminBooks(filter='') {
+  const tbody = $('tbody-books');
+  tbody.innerHTML = '';
+  const books = filter
+    ? db.books.filter(b => b.title.toLowerCase().includes(filter) || authorName(b.authorId).toLowerCase().includes(filter))
+    : db.books;
+  books.forEach(book => {
+    const oos = book.copies === 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${book.cover ? `<img class="book-thumb" src="${book.cover}" onerror="this.style.opacity=0" />` : '📖'}</td>
+      <td style="font-weight:500;max-width:200px">${book.title}</td>
+      <td>${authorName(book.authorId)}</td>
+      <td>${catName(book.catId)}</td>
+      <td>${book.copies}</td>
+      <td><span class="badge ${oos?'badge-red':'badge-green'}">${oos?'Out of Stock':'Available'}</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-xs" onclick="editBook('${book.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs"  onclick="deleteBook('${book.id}')">🗑️</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function populateBookModal() {
+  // Authors
+  const aSel = $('book-author-in');
+  aSel.innerHTML = '<option value="">Select author…</option>';
+  db.authors.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a.id; opt.textContent = `${a.fname} ${a.lname}`;
+    aSel.appendChild(opt);
+  });
+  // Categories
+  const cSel = $('book-cat-in');
+  cSel.innerHTML = '<option value="">Select category…</option>';
+  db.categories.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = c.name;
+    cSel.appendChild(opt);
+  });
+}
+
+function editBook(id) {
+  const book = getBook(id);
+  populateBookModal();
+  $('modal-book-title').textContent = 'Edit Book';
+  $('book-title-in').value   = book.title;
+  $('book-cover-in').value   = book.cover || '';
+  $('book-copies-in').value  = book.copies;
+  $('book-author-in').value  = book.authorId;
+  $('book-cat-in').value     = book.catId;
+  $('book-desc-in').value    = book.desc || '';
+  db.editingId = id;
+  openModal('modal-book');
+}
+
+function saveBook() {
+  const title   = $('book-title-in').value.trim();
+  const authorId= $('book-author-in').value;
+  const catId   = $('book-cat-in').value;
+  const copies  = parseInt($('book-copies-in').value) || 0;
+  const cover   = $('book-cover-in').value.trim();
+  const desc    = $('book-desc-in').value.trim();
+  if (!title || !authorId || !catId) { showToast('Fill in all required fields!', 'error'); return; }
+
+  if (db.editingId) {
+    const book = getBook(db.editingId);
+    Object.assign(book, { title, authorId, catId, copies, cover, desc });
+    showToast('Book updated ✅', 'success');
+  } else {
+    db.books.push({ id: nextId('BOK', db.books), title, authorId, catId, copies, cover, desc });
+    showToast(`"${title}" added to catalog ✅`, 'success');
+  }
+  closeModal('modal-book');
+  renderAdminBooks();
+  renderAdminMostBorrowed();
+  renderCatalog();
+  renderAdminOverview();
+}
+
+function deleteBook(id) {
+  if (!confirm('Delete this book?')) return;
+  db.books = db.books.filter(b => b.id !== id);
+  renderAdminBooks();
+  renderCatalog();
+  renderMostBorrowedUser();
+  showToast('Book deleted', 'info');
+}
+
+function searchAdminTable(type, val) {
+  if (type === 'books') renderAdminBooks(val.toLowerCase());
+}
+
+// =====================================================
+//  ADMIN — AUTHORS
+// =====================================================
+function renderAdminAuthors() {
+  const tbody = $('tbody-authors');
+  tbody.innerHTML = '';
+  db.authors.forEach(a => {
+    const booksByAuthor = db.books.filter(b => b.authorId === a.id).length;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code style="color:var(--gold);font-size:.82rem">${a.id}</code></td>
+      <td style="font-weight:500">${a.fname} ${a.lname}</td>
+      <td>${a.nationality}</td>
+      <td><span class="badge badge-accent">${booksByAuthor}</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-xs" onclick="editAuthor('${a.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs"  onclick="deleteAuthor('${a.id}')">🗑️</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function editAuthor(id) {
+  const a = getAuthor(id);
+  $('modal-author-title').textContent = 'Edit Author';
+  $('auth-fname').value = a.fname; $('auth-lname').value = a.lname;
+  $('auth-nat').value   = a.nationality; $('auth-year').value = a.year;
+  db.editingId = id;
+  openModal('modal-author');
+}
+
+function saveAuthor() {
+  const fname = $('auth-fname').value.trim(), lname = $('auth-lname').value.trim();
+  const nationality = $('auth-nat').value.trim(), year = parseInt($('auth-year').value) || 0;
+  if (!fname || !lname) { showToast('Name is required!', 'error'); return; }
+  if (db.editingId) {
+    const a = getAuthor(db.editingId);
+    Object.assign(a, { fname, lname, nationality, year });
+    showToast('Author updated ✅', 'success');
+  } else {
+    db.authors.push({ id: nextId('AUT', db.authors), fname, lname, nationality, year });
+    showToast('Author added ✅', 'success');
+  }
+  closeModal('modal-author');
+  renderAdminAuthors();
+}
+
+function deleteAuthor(id) {
+  if (!confirm('Delete this author?')) return;
+  db.authors = db.authors.filter(a => a.id !== id);
+  renderAdminAuthors();
+  showToast('Author deleted', 'info');
+}
+
+// =====================================================
+//  ADMIN — MOST BORROWED (view-only)
+// =====================================================
+function renderAdminMostBorrowed() {
+  const tbody = $('tbody-most-borrowed');
+  tbody.innerHTML = '';
+  const sorted = [...db.books].sort((a,b) => bookBorrowCount(b.id) - bookBorrowCount(a.id));
+  const rankStyles = ['🥇','🥈','🥉'];
+  sorted.forEach((book, i) => {
+    const count = bookBorrowCount(book.id);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-size:1.2rem">${rankStyles[i] || i+1}</td>
+      <td>${book.cover ? `<img class="book-thumb" src="${book.cover}" onerror="this.style.opacity=0" />` : '📖'}</td>
+      <td style="font-weight:500">${book.title}</td>
+      <td>${authorName(book.authorId)}</td>
+      <td>${catName(book.catId)}</td>
+      <td><span class="badge badge-gold">${count} time${count!==1?'s':''}</span></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// =====================================================
+//  ADMIN — MEMBERS
+// =====================================================
+function renderAdminMembers() {
+  const tbody = $('tbody-members');
+  tbody.innerHTML = '';
+  db.users.filter(u => u.role === 'user').forEach(u => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code style="color:var(--gold);font-size:.82rem">${u.id}</code></td>
+      <td style="font-weight:500">${u.fname} ${u.lname}</td>
+      <td>${u.email}</td>
+      <td>${u.joined}</td>
+      <td><span class="badge ${u.status==='Active'?'badge-green':'badge-red'}">${u.status}</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-xs" onclick="editMember('${u.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs"  onclick="deleteMember('${u.id}')">🗑️</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function editMember(id) {
+  const u = getMember(id);
+  $('modal-member-title').textContent = 'Edit Member';
+  $('mem-fname').value  = u.fname;  $('mem-lname').value  = u.lname;
+  $('mem-email').value  = u.email;  $('mem-pass').value   = u.password;
+  $('mem-status').value = u.status;
+  db.editingId = id;
+  openModal('modal-member');
+}
+
+function saveMember() {
+  const fname  = $('mem-fname').value.trim(), lname = $('mem-lname').value.trim();
+  const email  = $('mem-email').value.trim(), pass  = $('mem-pass').value;
+  const status = $('mem-status').value;
+  if (!fname || !email) { showToast('Name and email required!', 'error'); return; }
+  if (db.editingId) {
+    const u = getMember(db.editingId);
+    Object.assign(u, { fname, lname, email, password: pass||u.password, status });
+    showToast('Member updated ✅', 'success');
+  } else {
+    if (db.users.find(u => u.email === email)) { showToast('Email already exists!', 'error'); return; }
+    db.users.push({ id: nextId('USR', db.users), fname, lname, email, password: pass, role: 'user', joined: today(), status });
+    showToast('Member added ✅', 'success');
+  }
+  closeModal('modal-member');
+  renderAdminMembers();
+  renderAdminOverview();
+}
+
+function deleteMember(id) {
+  if (!confirm('Delete this member?')) return;
+  db.users = db.users.filter(u => u.id !== id);
+  renderAdminMembers();
+  renderAdminOverview();
+  showToast('Member deleted', 'info');
+}
+
+// =====================================================
+//  ADMIN — STAFF
+// =====================================================
+function renderAdminStaff() {
+  const tbody = $('tbody-staff');
+  tbody.innerHTML = '';
+  db.staff.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code style="color:var(--gold);font-size:.82rem">${s.id}</code></td>
+      <td style="font-weight:500">${s.fname} ${s.lname}</td>
+      <td>${s.role}</td>
+      <td>${s.email}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-xs" onclick="editStaff('${s.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs"  onclick="deleteStaff('${s.id}')">🗑️</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function editStaff(id) {
+  const s = db.staff.find(x => x.id === id);
+  $('modal-staff-title').textContent = 'Edit Staff';
+  $('stf-fname').value = s.fname; $('stf-lname').value = s.lname;
+  $('stf-role').value  = s.role;  $('stf-email').value  = s.email;
+  db.editingId = id;
+  openModal('modal-staff');
+}
+
+function saveStaff() {
+  const fname = $('stf-fname').value.trim(), lname = $('stf-lname').value.trim();
+  const role  = $('stf-role').value, email = $('stf-email').value.trim();
+  if (!fname || !email) { showToast('Name and email required!', 'error'); return; }
+  if (db.editingId) {
+    const s = db.staff.find(x => x.id === db.editingId);
+    Object.assign(s, { fname, lname, role, email });
+    showToast('Staff updated ✅', 'success');
+  } else {
+    db.staff.push({ id: nextId('STF', db.staff), fname, lname, role, email });
+    showToast('Staff added ✅', 'success');
+  }
+  closeModal('modal-staff');
+  renderAdminStaff();
+}
+
+function deleteStaff(id) {
+  if (!confirm('Delete this staff member?')) return;
+  db.staff = db.staff.filter(s => s.id !== id);
+  renderAdminStaff();
+  showToast('Staff deleted', 'info');
+}
+
+// =====================================================
+//  ADMIN — LOANS
+// =====================================================
+function renderAdminLoans() {
+  const tbody = $('tbody-loans');
+  tbody.innerHTML = '';
+  [...db.loans].reverse().forEach(l => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code style="color:var(--gold);font-size:.82rem">${l.id}</code></td>
+      <td>${memberName(l.memberId)}</td>
+      <td style="max-width:180px;font-weight:500">${getBook(l.bookId)?.title||'—'}</td>
+      <td>${l.borrowed}</td>
+      <td>${l.due}</td>
+      <td>${loanBadge(l.status)}</td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-xs" onclick="editLoan('${l.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs"  onclick="deleteLoan('${l.id}')">🗑️</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function populateLoanModal() {
+  const mSel = $('loan-member-in');
+  mSel.innerHTML = '';
+  db.users.filter(u=>u.role==='user').forEach(u => {
+    const o = document.createElement('option'); o.value=u.id; o.textContent=`${u.fname} ${u.lname}`; mSel.appendChild(o);
+  });
+  const bSel = $('loan-book-in');
+  bSel.innerHTML = '';
+  db.books.forEach(b => {
+    const o = document.createElement('option'); o.value=b.id; o.textContent=b.title; bSel.appendChild(o);
+  });
+}
+
+function editLoan(id) {
+  const l = db.loans.find(x => x.id === id);
+  populateLoanModal();
+  $('modal-loan-title').textContent = 'Edit Loan';
+  $('loan-member-in').value  = l.memberId;
+  $('loan-book-in').value    = l.bookId;
+  $('loan-borrow-in').value  = l.borrowed;
+  $('loan-due-in').value     = l.due;
+  $('loan-status-in').value  = l.status;
+  db.editingId = id;
+  openModal('modal-loan');
+}
+
+function saveLoan() {
+  const memberId = $('loan-member-in').value, bookId = $('loan-book-in').value;
+  const borrowed = $('loan-borrow-in').value, due = $('loan-due-in').value;
+  const status   = $('loan-status-in').value;
+  if (!memberId || !bookId || !borrowed || !due) { showToast('All fields required!', 'error'); return; }
+  if (db.editingId) {
+    const l = db.loans.find(x => x.id === db.editingId);
+    Object.assign(l, { memberId, bookId, borrowed, due, status });
+    showToast('Loan updated ✅', 'success');
+  } else {
+    db.loans.push({ id: nextId('LNS', db.loans), memberId, bookId, borrowed, due, status });
+    showToast('Loan added ✅', 'success');
+  }
+  closeModal('modal-loan');
+  renderAdminLoans();
+  renderAdminMostBorrowed();
+  renderAdminOverview();
+  renderMostBorrowedUser();
+}
+
+function deleteLoan(id) {
+  if (!confirm('Delete this loan?')) return;
+  db.loans = db.loans.filter(l => l.id !== id);
+  renderAdminLoans();
+  renderAdminOverview();
+  renderAdminMostBorrowed();
+  showToast('Loan deleted', 'info');
+}
+
+// =====================================================
+//  ADMIN — FINES
+// =====================================================
+function renderAdminFines() {
+  const tbody = $('tbody-fines');
+  tbody.innerHTML = '';
+  [...db.fines].reverse().forEach(f => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code style="color:var(--gold);font-size:.82rem">${f.id}</code></td>
+      <td>${memberName(f.memberId)}</td>
+      <td>${f.loanId}</td>
+      <td style="font-weight:600;color:var(--red)">$${f.amount.toFixed(2)}</td>
+      <td><span class="badge ${f.status==='Paid'?'badge-green':'badge-red'}">${f.status}</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn btn-outline btn-xs" onclick="editFine('${f.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-xs"  onclick="deleteFine('${f.id}')">🗑️</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function populateFineModal() {
+  const mSel = $('fine-member-in');
+  mSel.innerHTML = '';
+  db.users.filter(u=>u.role==='user').forEach(u => {
+    const o = document.createElement('option'); o.value=u.id; o.textContent=`${u.fname} ${u.lname}`; mSel.appendChild(o);
+  });
+  const lSel = $('fine-loan-in');
+  lSel.innerHTML = '';
+  db.loans.forEach(l => {
+    const o = document.createElement('option'); o.value=l.id; o.textContent=l.id; lSel.appendChild(o);
+  });
+}
+
+function editFine(id) {
+  const f = db.fines.find(x => x.id === id);
+  populateFineModal();
+  $('modal-fine-title').textContent = 'Edit Fine';
+  $('fine-member-in').value  = f.memberId;
+  $('fine-loan-in').value    = f.loanId;
+  $('fine-amount-in').value  = f.amount;
+  $('fine-status-in').value  = f.status;
+  db.editingId = id;
+  openModal('modal-fine');
+}
+
+function saveFine() {
+  const memberId = $('fine-member-in').value, loanId = $('fine-loan-in').value;
+  const amount   = parseFloat($('fine-amount-in').value) || 0;
+  const status   = $('fine-status-in').value;
+  if (!memberId || !loanId || amount <= 0) { showToast('Fill all fields correctly!', 'error'); return; }
+  if (db.editingId) {
+    const f = db.fines.find(x => x.id === db.editingId);
+    Object.assign(f, { memberId, loanId, amount, status });
+    showToast('Fine updated ✅', 'success');
+  } else {
+    db.fines.push({ id: nextId('FIN', db.fines), memberId, loanId, amount, status });
+    showToast('Fine added ✅', 'success');
+  }
+  closeModal('modal-fine');
+  renderAdminFines();
+  renderAdminOverview();
+}
+
+function deleteFine(id) {
+  if (!confirm('Delete this fine?')) return;
+  db.fines = db.fines.filter(f => f.id !== id);
+  renderAdminFines();
+  renderAdminOverview();
+  showToast('Fine deleted', 'info');
+}
+
+// =====================================================
+//  OVERRIDE MODAL OPEN BUTTONS FOR FRESH FORMS
+// =====================================================
+document.addEventListener('DOMContentLoaded', () => {
+  // Patch "Add Category" button
+  document.querySelector('[onclick="openModal(\'modal-category\')"]')
+    ?.setAttribute('onclick', 'openModal_Category_clear()');
+
+  // Patch "Add Book" button
+  document.querySelector('[onclick="openModal(\'modal-book\')"]')
+    ?.setAttribute('onclick', 'openAddBook()');
+
+  // Patch "Add Member"
+  document.querySelector('[onclick="openModal(\'modal-member\')"]')
+    ?.setAttribute('onclick', 'openAddMember()');
+
+  // Patch "Add Author"
+  document.querySelector('[onclick="openModal(\'modal-author\')"]')
+    ?.setAttribute('onclick', 'openAddAuthor()');
+
+  // Patch "Add Staff"
+  document.querySelector('[onclick="openModal(\'modal-staff\')"]')
+    ?.setAttribute('onclick', 'openAddStaff()');
+
+  // Patch "Add Loan"
+  document.querySelector('[onclick="openModal(\'modal-loan\')"]')
+    ?.setAttribute('onclick', 'openAddLoan()');
+
+  // Patch "Add Fine"
+  document.querySelector('[onclick="openModal(\'modal-fine\')"]')
+    ?.setAttribute('onclick', 'openAddFine()');
+});
+
+function openAddBook() {
+  populateBookModal();
+  $('modal-book-title').textContent = 'Add Book';
+  $('book-title-in').value=''; $('book-cover-in').value='';
+  $('book-copies-in').value=''; $('book-author-in').value='';
+  $('book-cat-in').value=''; $('book-desc-in').value='';
+  db.editingId = null;
+  openModal('modal-book');
+}
+
+function openAddMember() {
+  $('modal-member-title').textContent = 'Add Member';
+  $('mem-fname').value=''; $('mem-lname').value=''; $('mem-email').value=''; $('mem-pass').value='';
+  $('mem-status').value = 'Active';
+  db.editingId = null;
+  openModal('modal-member');
+}
+
+function openAddAuthor() {
+  $('modal-author-title').textContent = 'Add Author';
+  $('auth-fname').value=''; $('auth-lname').value=''; $('auth-nat').value=''; $('auth-year').value='';
+  db.editingId = null;
+  openModal('modal-author');
+}
+
+function openAddStaff() {
+  $('modal-staff-title').textContent = 'Add Staff';
+  $('stf-fname').value=''; $('stf-lname').value=''; $('stf-email').value='';
+  $('stf-role').value = 'Librarian';
+  db.editingId = null;
+  openModal('modal-staff');
+}
+
+function openAddLoan() {
+  populateLoanModal();
+  $('modal-loan-title').textContent = 'Add Loan';
+  $('loan-borrow-in').value = today();
+  const due = new Date(); due.setDate(due.getDate()+14);
+  $('loan-due-in').value = due.toISOString().split('T')[0];
+  $('loan-status-in').value = 'Active';
+  db.editingId = null;
+  openModal('modal-loan');
+}
+
+function openAddFine() {
+  populateFineModal();
+  $('modal-fine-title').textContent = 'Add Fine';
+  $('fine-amount-in').value = '';
+  $('fine-status-in').value = 'Unpaid';
+  db.editingId = null;
+  openModal('modal-fine');
+}
+</script>
+</body>
+</html>
